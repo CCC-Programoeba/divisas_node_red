@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Conversor de Divisas</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f4f4;
+      margin: 0;
+      padding: 40px;
+      text-align: center;
+    }
+
+    h1 {
+      margin-bottom: 25px;
+    }
+
+    .contenedor {
+      background-color: white;
+      width: 400px;
+      margin: 0 auto;
+      padding: 25px;
+      border: 1px solid black;
+      border-radius: 5px;
+      text-align: left;
+    }
+
+    label {
+      display: block;
+      margin-top: 15px;
+      margin-bottom: 5px;
+    }
+
+    input,
+    select,
+    button {
+      width: 100%;
+      padding: 8px;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+
+    button {
+      margin-top: 20px;
+      cursor: pointer;
+    }
+
+    #resultado {
+      margin-top: 25px;
+      text-align: center;
+      font-weight: bold;
+      line-height: 1.5;
+    }
+
+    .error {
+      color: red;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Conversor de Divisas</h1>
+
+  <div class="contenedor">
+
+    <label for="cantidad">Cantidad en EUR:</label>
+    <input id="cantidad" type="number" value="1" min="0" step="0.01">
+
+    <label for="moneda">Moneda destino:</label>
+    <select id="moneda">
+      <option value="USD">USD - Dólar Estadounidense</option>
+      <option value="CNY">CNY - Yuan Chino</option>
+      <option value="JPY">JPY - Yen Japonés</option>
+      <option value="EUR">EUR - Euro</option>
+    </select>
+
+    <label for="fecha">Fecha de cotización:</label>
+    <input id="fecha" type="date" value="2026-06-03">
+
+    <button onclick="convertir()">Convertir desde EUR</button>
+
+    <div id="resultado">
+      Resultado pendiente
+    </div>
+
+  </div>
+
+  <script>
+    async function convertir() {
+      const cantidad = Number(document.getElementById("cantidad").value);
+      const moneda = document.getElementById("moneda").value;
+      const fecha = document.getElementById("fecha").value;
+      const resultado = document.getElementById("resultado");
+
+      if (isNaN(cantidad) || cantidad <= 0) {
+        resultado.innerHTML = "<span class='error'>Introduce una cantidad válida.</span>";
+        return;
+      }
+
+      if (!fecha) {
+        resultado.innerHTML = "<span class='error'>Selecciona una fecha.</span>";
+        return;
+      }
+
+      try {
+        const url = `http://localhost:32880/api/rates?date=${fecha}`;
+
+        const response = await fetch(url);
+        const data = await response.json();
+
+        if (!response.ok) {
+          resultado.innerHTML = `<span class='error'>${data.error}</span>`;
+          return;
+        }
+
+        const cotizacion = data.rates.find(rate => rate.currency === moneda);
+
+        if (!cotizacion) {
+          resultado.innerHTML = `<span class='error'>No hay datos para ${moneda} en esa fecha.</span>`;
+          return;
+        }
+
+        const rate = Number(cotizacion.rate);
+        const conversion = cantidad * rate;
+
+        const fechaGuardada = new Date(cotizacion.saved_at).toLocaleDateString("es-ES");
+
+        resultado.innerHTML = `
+          ${cantidad} EUR = ${conversion.toFixed(4)} ${moneda}<br>
+          1 EUR = ${rate} ${moneda}<br>
+          Fecha de cotización: ${fechaGuardada}<br>
+          Monedas consultadas: ${data.rates.length}
+        `;
+
+      } catch (error) {
+        resultado.innerHTML = "<span class='error'>No se pudo conectar con la API.</span>";
+        console.error(error);
+      }
+    }
+  </script>
+
+</body>
+</html>

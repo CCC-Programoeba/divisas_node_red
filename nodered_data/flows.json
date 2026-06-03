@@ -7,6 +7,14 @@
         "info": ""
     },
     {
+        "id": "c4fb2e53e92925d2",
+        "type": "tab",
+        "label": "Flow 2",
+        "disabled": false,
+        "info": "",
+        "env": []
+    },
+    {
         "id": "98d8d62c2692c23d",
         "type": "global-config",
         "env": [],
@@ -358,5 +366,110 @@
                 "796fcc67a8b6fd53"
             ]
         ]
+    },
+    {
+        "id": "cf4d5ecdd9add1c4",
+        "type": "http in",
+        "z": "c4fb2e53e92925d2",
+        "name": "API rates",
+        "url": "/api/rates",
+        "method": "get",
+        "upload": false,
+        "skipBodyParsing": false,
+        "swaggerDoc": "",
+        "x": 120,
+        "y": 80,
+        "wires": [
+            [
+                "6f4e36c915573d10"
+            ]
+        ]
+    },
+    {
+        "id": "6f4e36c915573d10",
+        "type": "function",
+        "z": "c4fb2e53e92925d2",
+        "name": "Preparar consulta",
+        "func": "const date = msg.req.query.date;\n\nif (!date) {\n    msg.statusCode = 400;\n    msg.payload = {\n        error: \"Falta la fecha. Usa /api/rates?date=2026-06-03\"\n    };\n    return msg;\n}\n\nmsg.selectedDate = date;\n\nmsg.query = `\nSELECT DISTINCT ON (target_currency)\n    target_currency,\n    rate,\n    saved_at\nFROM exchange_rates\nWHERE source = 'average'\n  AND base_currency = 'EUR'\n  AND saved_at::date = $1::date\nORDER BY target_currency, saved_at DESC, id DESC;\n`;\n\nmsg.params = [date];\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 150,
+        "y": 160,
+        "wires": [
+            [
+                "03e0f931aac16e0c"
+            ]
+        ]
+    },
+    {
+        "id": "b1a86070d9c3b25d",
+        "type": "function",
+        "z": "c4fb2e53e92925d2",
+        "name": "Preparar Respuesta",
+        "func": "if (!msg.payload || msg.payload.length === 0) {\n    msg.statusCode = 404;\n    msg.payload = {\n        error: `No hay cotizaciones guardadas para la fecha ${msg.selectedDate}`\n    };\n    return msg;\n}\n\nconst rates = msg.payload.map(row => {\n    return {\n        currency: row.target_currency,\n        rate: Number(row.rate),\n        saved_at: row.saved_at\n    };\n});\n\nmsg.payload = {\n    base: \"EUR\",\n    date: msg.selectedDate,\n    rates: rates\n};\n\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 160,
+        "y": 320,
+        "wires": [
+            [
+                "2a89fdc35c474026",
+                "91678a59c8aead06"
+            ]
+        ]
+    },
+    {
+        "id": "03e0f931aac16e0c",
+        "type": "postgresql",
+        "z": "c4fb2e53e92925d2",
+        "name": "PostgreSQL SELECT",
+        "query": "SELECT * FROM ;",
+        "postgreSQLConfig": "1652c8d18714e315",
+        "split": false,
+        "rowsPerMsg": 1,
+        "outputs": 1,
+        "x": 160,
+        "y": 240,
+        "wires": [
+            [
+                "b1a86070d9c3b25d"
+            ]
+        ]
+    },
+    {
+        "id": "2a89fdc35c474026",
+        "type": "http response",
+        "z": "c4fb2e53e92925d2",
+        "name": "HTTP Response",
+        "statusCode": "",
+        "headers": {},
+        "x": 140,
+        "y": 400,
+        "wires": []
+    },
+    {
+        "id": "91678a59c8aead06",
+        "type": "debug",
+        "z": "c4fb2e53e92925d2",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "payload",
+        "targetType": "msg",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 380,
+        "y": 320,
+        "wires": []
     }
 ]
