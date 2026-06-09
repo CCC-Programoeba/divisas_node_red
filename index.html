@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
   <meta charset="UTF-8">
   <title>Conversor de Divisas</title>
@@ -7,44 +8,102 @@
   <style>
     body {
       font-family: Arial, sans-serif;
-      background-color: #f4f4f4;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(0, 255, 120, 0.18), transparent 25%),
+        radial-gradient(circle at 80% 30%, rgba(0, 180, 90, 0.14), transparent 30%),
+        radial-gradient(circle at 50% 90%, rgba(0, 255, 160, 0.10), transparent 35%),
+        #080f0b;
       margin: 0;
       padding: 40px;
       text-align: center;
+      color: #d7ffe5;
+      min-height: 100vh;
+    }
+
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background-image:
+        linear-gradient(rgba(0, 255, 120, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 120, 0.04) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
     }
 
     h1 {
       margin-bottom: 25px;
+      color: #baffd1;
+      font-family: Magneto, sans-serif;
+      font-size: 40px;
+      font-weight: normal;
+      text-shadow:
+        0 0 8px rgba(0, 255, 120, 0.8),
+        0 0 20px rgba(0, 255, 120, 0.4);
+      letter-spacing: 1px;
     }
 
     .contenedor {
-      background-color: white;
+      background: rgba(8, 20, 13, 0.92);
       width: 400px;
       margin: 0 auto;
       padding: 25px;
-      border: 1px solid black;
-      border-radius: 5px;
+      border: 1px solid rgba(0, 255, 120, 0.5);
+      border-radius: 12px;
       text-align: left;
+      box-shadow:
+        0 0 20px rgba(0, 255, 120, 0.25),
+        inset 0 0 20px rgba(0, 255, 120, 0.05);
+      position: relative;
     }
 
     label {
       display: block;
       margin-top: 15px;
       margin-bottom: 5px;
+      color: #a8f5bf;
     }
 
     input,
     select,
     button {
       width: 100%;
-      padding: 8px;
+      padding: 10px;
       font-size: 16px;
       box-sizing: border-box;
+    }
+
+    input,
+    select {
+      background-color: #07100b;
+      color: #d7ffe5;
+      border: 1px solid rgba(0, 255, 120, 0.45);
+      border-radius: 6px;
+      outline: none;
+    }
+
+    input:focus,
+    select:focus {
+      border-color: #00ff78;
+      box-shadow: 0 0 10px rgba(0, 255, 120, 0.5);
     }
 
     button {
       margin-top: 20px;
       cursor: pointer;
+      background: linear-gradient(135deg, #00c853, #00ff88);
+      color: #031107;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      box-shadow: 0 0 15px rgba(0, 255, 120, 0.45);
+    }
+
+    button:hover {
+      box-shadow:
+        0 0 12px rgba(0, 255, 120, 0.8),
+        0 0 28px rgba(0, 255, 120, 0.45);
+      transform: translateY(-1px);
     }
 
     #resultado {
@@ -52,10 +111,15 @@
       text-align: center;
       font-weight: bold;
       line-height: 1.5;
+      color: #d7ffe5;
+      background-color: rgba(0, 255, 120, 0.08);
+      border: 1px solid rgba(0, 255, 120, 0.25);
+      border-radius: 8px;
+      padding: 15px;
     }
 
     .error {
-      color: red;
+      color: #ff6b6b;
     }
   </style>
 </head>
@@ -66,22 +130,29 @@
 
   <div class="contenedor">
 
-    <label for="cantidad">Cantidad en EUR:</label>
+    <label for="cantidad">Cantidad:</label>
     <input id="cantidad" type="number" value="1" min="0" step="0.01">
 
-    <label for="moneda">Moneda destino:</label>
-    <select id="moneda">
+    <label for="monedaOrigen">Moneda origen:</label>
+    <select id="monedaOrigen">
+      <option value="EUR">EUR - Euro</option>
       <option value="USD">USD - Dólar Estadounidense</option>
       <option value="CNY">CNY - Yuan Chino</option>
       <option value="JPY">JPY - Yen Japonés</option>
+    </select>
+
+    <label for="monedaDestino">Moneda destino:</label>
+    <select id="monedaDestino">
+      <option value="USD">USD - Dólar Estadounidense</option>
       <option value="EUR">EUR - Euro</option>
+      <option value="CNY">CNY - Yuan Chino</option>
+      <option value="JPY">JPY - Yen Japonés</option>
     </select>
 
     <label for="fecha">Fecha de cotización:</label>
     <input id="fecha" type="date" value="2026-06-03">
 
-    <button onclick="convertir()">Convertir desde EUR</button>
-
+    <button onclick="convertir()">Convertir</button>
     <div id="resultado">
       Resultado pendiente
     </div>
@@ -91,7 +162,8 @@
   <script>
     async function convertir() {
       const cantidad = Number(document.getElementById("cantidad").value);
-      const moneda = document.getElementById("moneda").value;
+      const monedaOrigen = document.getElementById("monedaOrigen").value;
+      const monedaDestino = document.getElementById("monedaDestino").value;
       const fecha = document.getElementById("fecha").value;
       const resultado = document.getElementById("resultado");
 
@@ -106,7 +178,7 @@
       }
 
       try {
-        const url = `http://localhost:32880/api/rates?date=${fecha}`;
+        const url = `http://localhost:32880/api/convert?from=${monedaOrigen}&to=${monedaDestino}&amount=${cantidad}&date=${fecha}`;
 
         const response = await fetch(url);
         const data = await response.json();
@@ -116,24 +188,13 @@
           return;
         }
 
-        const cotizacion = data.rates.find(rate => rate.currency === moneda);
-
-        if (!cotizacion) {
-          resultado.innerHTML = `<span class='error'>No hay datos para ${moneda} en esa fecha.</span>`;
-          return;
-        }
-
-        const rate = Number(cotizacion.rate);
-        const conversion = cantidad * rate;
-
-        const fechaGuardada = new Date(cotizacion.saved_at).toLocaleDateString("es-ES");
+        const fechaGuardada = new Date(data.saved_at).toLocaleDateString("es-ES");
 
         resultado.innerHTML = `
-          ${cantidad} EUR = ${conversion.toFixed(4)} ${moneda}<br>
-          1 EUR = ${rate} ${moneda}<br>
-          Fecha de cotización: ${fechaGuardada}<br>
-          Monedas consultadas: ${data.rates.length}
-        `;
+        ${data.amount} ${data.from} = ${data.result} ${data.to}<br>
+        1 ${data.from} = ${data.conversion_rate} ${data.to}<br>
+        Fecha de cotización: ${fechaGuardada}
+      `;
 
       } catch (error) {
         resultado.innerHTML = "<span class='error'>No se pudo conectar con la API.</span>";
@@ -143,4 +204,5 @@
   </script>
 
 </body>
+
 </html>

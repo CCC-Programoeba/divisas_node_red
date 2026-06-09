@@ -371,13 +371,13 @@
         "id": "cf4d5ecdd9add1c4",
         "type": "http in",
         "z": "c4fb2e53e92925d2",
-        "name": "API rates",
-        "url": "/api/rates",
+        "name": "API convert",
+        "url": "/api/convert",
         "method": "get",
         "upload": false,
         "skipBodyParsing": false,
         "swaggerDoc": "",
-        "x": 120,
+        "x": 130,
         "y": 80,
         "wires": [
             [
@@ -390,7 +390,7 @@
         "type": "function",
         "z": "c4fb2e53e92925d2",
         "name": "Preparar consulta",
-        "func": "const date = msg.req.query.date;\n\nif (!date) {\n    msg.statusCode = 400;\n    msg.payload = {\n        error: \"Falta la fecha. Usa /api/rates?date=2026-06-03\"\n    };\n    return msg;\n}\n\nmsg.selectedDate = date;\n\nmsg.query = `\nSELECT DISTINCT ON (target_currency)\n    target_currency,\n    rate,\n    saved_at\nFROM exchange_rates\nWHERE source = 'average'\n  AND base_currency = 'EUR'\n  AND saved_at::date = $1::date\nORDER BY target_currency, saved_at DESC, id DESC;\n`;\n\nmsg.params = [date];\n\nreturn msg;",
+        "func": "const from = msg.req.query.from;\nconst to = msg.req.query.to;\nconst amount = Number(msg.req.query.amount);\nconst date = msg.req.query.date;\n\nif (!from || !to || isNaN(amount) || !date) {\n    msg.statusCode = 400;\n    msg.payload = {\n        error: \"Parámetros incorrectos. Usa /api/convert?from=USD&to=JPY&amount=100&date=2026-06-03\"\n    };\n    return msg;\n}\n\nmsg.from = from.toUpperCase();\nmsg.to = to.toUpperCase();\nmsg.amount = amount;\nmsg.selectedDate = date;\n\nmsg.query = `\nSELECT target_currency, rate, saved_at\nFROM exchange_rates\nWHERE source = 'average'\n  AND base_currency = 'EUR'\n  AND saved_at::date = $1::date\n  AND target_currency IN ($2, $3);\n`;\n\nmsg.params = [date, msg.from, msg.to];\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -410,7 +410,7 @@
         "type": "function",
         "z": "c4fb2e53e92925d2",
         "name": "Preparar Respuesta",
-        "func": "if (!msg.payload || msg.payload.length === 0) {\n    msg.statusCode = 404;\n    msg.payload = {\n        error: `No hay cotizaciones guardadas para la fecha ${msg.selectedDate}`\n    };\n    return msg;\n}\n\nconst rates = msg.payload.map(row => {\n    return {\n        currency: row.target_currency,\n        rate: Number(row.rate),\n        saved_at: row.saved_at\n    };\n});\n\nmsg.payload = {\n    base: \"EUR\",\n    date: msg.selectedDate,\n    rates: rates\n};\n\nreturn msg;",
+        "func": "if (!msg.payload || msg.payload.length === 0) {\n    msg.statusCode = 404;\n    msg.payload = {\n        error: `No hay cotizaciones guardadas para la fecha ${msg.selectedDate}`\n    };\n    return msg;\n}\n\nlet rateFrom = null;\nlet rateTo = null;\nlet savedAt = null;\n\nfor (const row of msg.payload) {\n    if (row.target_currency === msg.from) {\n        rateFrom = Number(row.rate);\n        savedAt = row.saved_at;\n    }\n\n    if (row.target_currency === msg.to) {\n        rateTo = Number(row.rate);\n        savedAt = row.saved_at;\n    }\n}\n\nif (rateFrom === null || rateTo === null) {\n    msg.statusCode = 404;\n    msg.payload = {\n        error: `Faltan datos para convertir de ${msg.from} a ${msg.to} en la fecha ${msg.selectedDate}`\n    };\n    return msg;\n}\n\nconst conversionRate = rateTo / rateFrom;\nconst result = msg.amount * conversionRate;\n\nmsg.payload = {\n    from: msg.from,\n    to: msg.to,\n    amount: msg.amount,\n    rate_from: rateFrom,\n    rate_to: rateTo,\n    conversion_rate: Number(conversionRate.toFixed(8)),\n    result: Number(result.toFixed(4)),\n    date: msg.selectedDate,\n    saved_at: savedAt\n};\n\nreturn msg;",
         "outputs": 1,
         "timeout": 0,
         "noerr": 0,
@@ -421,8 +421,7 @@
         "y": 320,
         "wires": [
             [
-                "2a89fdc35c474026",
-                "91678a59c8aead06"
+                "2a89fdc35c474026"
             ]
         ]
     },
@@ -453,23 +452,6 @@
         "headers": {},
         "x": 140,
         "y": 400,
-        "wires": []
-    },
-    {
-        "id": "91678a59c8aead06",
-        "type": "debug",
-        "z": "c4fb2e53e92925d2",
-        "name": "debug 1",
-        "active": true,
-        "tosidebar": true,
-        "console": false,
-        "tostatus": false,
-        "complete": "payload",
-        "targetType": "msg",
-        "statusVal": "",
-        "statusType": "auto",
-        "x": 380,
-        "y": 320,
         "wires": []
     }
 ]
